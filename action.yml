@@ -1,0 +1,49 @@
+name: 'PHP Lint'
+description: 'Lint PHP files for syntax errors'
+author: 'Zeroseven'
+
+branding:
+  icon: 'check'
+  color: 'green'
+
+inputs:
+  php-version:
+    description: 'PHP version to use'
+    required: false
+    default: '8.3'
+  paths:
+    description: 'Paths to lint (space-separated)'
+    required: false
+    default: '.'
+  exclude:
+    description: 'Paths to exclude (space-separated)'
+    required: false
+    default: 'vendor'
+  extensions:
+    description: 'File extensions to check'
+    required: false
+    default: 'php'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: ${{ inputs.php-version }}
+        coverage: none
+
+    - name: Run parallel-lint
+      shell: bash
+      run: |
+        LINT_CMD="vendor/bin/parallel-lint \
+          --no-progress \
+          -e ${{ inputs.extensions }}"
+
+        if [ -n "${{ inputs.exclude }}" ]; then
+          for path in ${{ inputs.exclude }}; do
+            LINT_CMD="$LINT_CMD --exclude $path"
+          done
+        fi
+
+        $LINT_CMD ${{ inputs.paths }}
